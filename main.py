@@ -21,33 +21,62 @@ Run:  python3 main.py
 
 import os
 
-# The answer, in one line: no — rain is free, gallon water costs
-# Rp20 thousand, and the punchline is that the bottle, not the water,
-# is what we pay for. 135 characters, one line, no trailing newline,
-# well inside the 140-character gate.
-ANSWER = (
-    "Tidak: H\u2082O-nya sama, tapi air hujan jatuh gratis dan air galon "
-    "dijual Rp20 ribu \u2014 ternyata yang mahal bukan airnya, melainkan "
-    "botolnya."
-)
+# The answer is built from three beats so the joke's shape is visible
+# in the code: the fact (same H2O), the contrast (free rain vs Rp20
+# thousand gallon water), and the punchline (the bottle is the price).
+# Joined with single spaces, the line is 135 characters, one line, no
+# trailing newline, well inside the 140-character gate.
+SETUP = "Tidak: H\u2082O-nya sama, tapi air hujan jatuh gratis"
+CONTRAST = "dan air galon dijual Rp20 ribu"
+PUNCHLINE = "\u2014 ternyata yang mahal bukan airnya, melainkan botolnya."
+
+ANSWER = " ".join((SETUP, CONTRAST, PUNCHLINE))
 
 OUTPUT_PATH = "/output/entry.txt"
+MIN_LENGTH = 1
+MAX_LENGTH = 140
+
+
+def build_answer() -> str:
+    """Compose the one-line answer from its three beats."""
+    line = " ".join((SETUP, CONTRAST, PUNCHLINE))
+    if line != ANSWER:
+        raise ValueError("assembled answer drifted from the locked text")
+    return line
+
+
+def validate(line: str) -> None:
+    """Enforce the bounty's one-line gate before anything is written."""
+    if not MIN_LENGTH <= len(line) <= MAX_LENGTH:
+        raise ValueError(
+            "answer must be %d-%d characters, got %d"
+            % (MIN_LENGTH, MAX_LENGTH, len(line))
+        )
+    if line != line.strip():
+        raise ValueError("answer must not start or end with whitespace")
+    if "\n" in line or "\r" in line:
+        raise ValueError("answer must be a single line")
+
+
+def write_entry(line: str) -> None:
+    """Write the answer, then read it back and prove it round-tripped."""
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as handle:
+        handle.write(line)
+    with open(OUTPUT_PATH, "r", encoding="utf-8", newline="") as handle:
+        written = handle.read()
+    if written != line:
+        raise ValueError("entry.txt did not round-trip byte-for-byte")
+    if len(written.encode("utf-8")) != 139:
+        raise ValueError("entry.txt must be 139 UTF-8 bytes, got %d"
+                         % len(written.encode("utf-8")))
 
 
 def main() -> None:
     """Write the answer to /output/entry.txt, exactly as it stands."""
-    if not 1 <= len(ANSWER) <= 140:
-        raise ValueError(
-            "answer must be 1-140 characters, got %d" % len(ANSWER)
-        )
-    if ANSWER != ANSWER.strip():
-        raise ValueError("answer must not start or end with whitespace")
-    if "\n" in ANSWER or "\r" in ANSWER:
-        raise ValueError("answer must be a single line")
-
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as handle:
-        handle.write(ANSWER)
+    line = build_answer()
+    validate(line)
+    write_entry(line)
 
 
 if __name__ == "__main__":
